@@ -2,18 +2,17 @@
 
 ### Your potential. Unfiltered.
 
-SkillSnap AI is an early-stage career discovery product for students. It is designed to help people see how their interests and strengths might connect to future roles, and to make room for more than one possible path.
-
-The current project is a polished, responsive landing page that introduces this vision. It is the starting point for a broader student career exploration experience.
+SkillSnap AI is an early-stage career discovery product for students. It helps students explore how their interests and strengths might connect to future roles and follow a learning path at their own pace.
 
 ## What’s implemented
 
-- Responsive landing page with hero, “How it works,” possibilities, and closing sections.
-- Career map illustration showing example strengths and a product designer match. This is static presentation content, not a live recommendation.
-- In-page navigation and contact links.
-- Motion effects with reduced-motion support.
-- Keyboard-visible focus styling for links.
-- Dark visual theme with violet accents.
+- React + Vite frontend with a responsive landing page and student experience.
+- Student onboarding and profile for capturing interests, strengths, skills, and learning availability.
+- Career discovery and recommendations based on demo logic; these are exploratory suggestions, not predictions.
+- Personalized learning roadmap with progress tracking.
+- Student dashboard with career and learning progress information.
+- Optional Flask API with chat, career advice, and roadmap advice endpoints. API responses currently use demo mode; real Groq integration is not implemented.
+- Motion effects with reduced-motion support, keyboard-visible focus styling, and a dark visual theme with violet accents.
 
 ## Technology
 
@@ -30,6 +29,10 @@ The current project is a polished, responsive landing page that introduces this 
 SkillSnap-AI/
 ├── AGENTS.md
 ├── README.md
+├── backend/
+│   ├── app.py
+│   ├── requirements.txt
+│   └── services/
 └── frontend/
     ├── index.html
     ├── package.json
@@ -38,25 +41,23 @@ SkillSnap-AI/
     └── src/
         ├── App.jsx
         ├── main.jsx
-        ├── assets/
-        ├── components/
-        ├── data/
-        ├── hooks/
-        ├── layouts/
         ├── pages/
-        │   └── Home.jsx
+        │   ├── CareerDiscovery.jsx
+        │   ├── Dashboard.jsx
+        │   ├── Home.jsx
+        │   ├── LearningRoadmap.jsx
+        │   ├── Onboarding.jsx
+        │   └── Profile.jsx
         ├── services/
         └── styles/
-            └── index.css
 ```
-
-The `assets`, `components`, `data`, `hooks`, `layouts`, and `services` directories are placeholders at this stage.
 
 ## Run locally
 
 ### Requirements
 
-- Node.js and npm
+- Node.js and npm (for the frontend)
+- Python (for the optional backend)
 
 ### Setup
 
@@ -68,7 +69,7 @@ npm install
 npm run dev
 ```
 
-Vite prints the local development URL in the terminal.
+Vite prints the local development URL in the terminal. The frontend can run without the backend; career discovery uses frontend demo logic.
 
 ## Development commands
 
@@ -82,16 +83,32 @@ Run these from `frontend/`:
 
 ## Project status
 
-**Early frontend prototype.** The repository currently contains the public-facing landing page only. There is no backend, database, user onboarding, working AI recommendation flow, student dashboard, or configured test framework. The career examples on the page are illustrative.
+**Early-stage application.** The repository includes a React + Vite frontend with student onboarding and profile, career discovery using demo recommendation logic, a personalized learning roadmap with progress tracking, and a student dashboard. An optional Flask backend provides three demo API endpoints. The API runs in demo mode, and real Groq integration is not implemented. These features are an early implementation and are not presented as production-ready.
 
 ## Planned direction
 
-The broader product direction described in the project guidelines includes:
+The current student experience includes:
 
 - Student onboarding around interests and strengths.
 - Career recommendations and skill gap insights.
 - Personalized learning roadmaps and project suggestions.
 - A student progress dashboard.
-- Backend services and demo data for unavailable AI services.
+- Optional Flask API endpoints for chat, career advice, and roadmap advice, currently returning demo responses.
 
-These are plans, not current capabilities.
+Career recommendations are currently based on frontend demo logic. Real Groq integration is not implemented.
+
+## Optional Flask demo API
+
+The frontend does not require the backend. To run the Flask API, create and activate a virtual environment from the repository root, install the backend requirements, and start the app:
+
+```bash
+cd backend
+python -m venv .venv
+# Windows PowerShell:
+.venv\Scripts\Activate.ps1
+# macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python app.py
+```
+
+The API listens on `http://127.0.0.1:5000` by default. Its three POST endpoints are `/api/ai/chat`, `/api/ai/career-advice`, and `/api/ai/roadmap-advice`; `GET /api/health` reports the API's demo status. Set `FRONTEND_ORIGIN` if the Vite origin differs from `http://localhost:5173`. Copy `frontend/.env.example` to `frontend/.env` to configure `VITE_API_BASE_URL` if needed. Backend settings are listed in `backend/.env.example` and can be provided through the process environment. No API key is needed for demo mode. Real Groq integration is not implemented; `backend/services/groq_service.py` is a provider placeholder.
