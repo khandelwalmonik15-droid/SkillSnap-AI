@@ -27,5 +27,5 @@ export default function App() {
   if (path.startsWith('/discover')) return <CareerDiscovery onHome={() => navigate('/')} onEdit={() => navigate('/onboarding')} onProfile={() => navigate('/profile')} onDashboard={() => navigate('/dashboard')} onRoadmap={(title) => { try { if (title) localStorage.setItem('skillsnap-selected-career', title) } catch { /* The roadmap screen reports unavailable storage. */ } navigate('/roadmap') }} />
   if (path.startsWith('/roadmap')) return <LearningRoadmap onHome={() => navigate('/')} onDiscover={() => navigate('/discover')} onProfile={() => navigate('/profile')} onDashboard={() => navigate('/dashboard')} onEdit={() => navigate('/onboarding')} />
   if (path.startsWith('/dashboard')) return <Dashboard onHome={() => navigate('/')} onDiscover={() => navigate('/discover')} onRoadmap={() => navigate('/roadmap')} onProfile={() => navigate('/profile')} onEdit={() => navigate('/onboarding')} />
-  return <Home onStart={() => navigate('/onboarding')} />
+  return <Home onStart={() => navigate('/onboarding')} onExplore={() => navigate('/discover')} />
 }
