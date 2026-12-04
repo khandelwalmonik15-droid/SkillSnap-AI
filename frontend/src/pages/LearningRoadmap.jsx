@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, BookOpenCheck, Check, ChevronDown, Clock3, Compass, Flag, GraduationCap, RefreshCw, Sparkles, Target } from 'lucide-react'
 import { generateCareerRecommendations, validateStudentProfile } from '../services/careerRecommendations.js'
 import { generateLearningRoadmap } from '../services/learningRoadmap.js'
+import { getRoadmapAdvice } from '../services/api.js'
 
 const PROFILE_KEY = 'skillsnap-student-profile'
 const CAREER_KEY = 'skillsnap-selected-career'
@@ -16,6 +17,8 @@ export default function LearningRoadmap({ onHome, onDiscover, onProfile, onDashb
   const [completed, setCompleted] = useState([])
   const [recovered, setRecovered] = useState(false)
   const [error, setError] = useState(false)
+  const [advice, setAdvice] = useState(null)
+  const [adviceStatus, setAdviceStatus] = useState('loading')
   const timer = useRef(null)
   useEffect(() => {
     timer.current = window.setTimeout(() => {
@@ -32,6 +35,9 @@ export default function LearningRoadmap({ onHome, onDiscover, onProfile, onDashb
         if (!generated) { setStatus('unavailable'); return }
         setCareer(selected)
         setRoadmap(generated)
+        getRoadmapAdvice(selectedTitle, profile, { phases: generated.phases.map(({ id, name, weekRange }) => ({ id, name, weekRange })), tasks: generated.tasks.map(({ title }) => title) })
+          .then((result) => { setAdvice(result); setAdviceStatus('ready') })
+          .catch((requestError) => { setAdviceStatus(requestError.message || 'Roadmap advice is temporarily unavailable.') })
         try {
           const savedProgress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || 'null')
           if (savedProgress?.signature === generated.signature && Array.isArray(savedProgress.completed)) {
@@ -74,6 +80,7 @@ export default function LearningRoadmap({ onHome, onDiscover, onProfile, onDashb
         {recovered && <p className="roadmap-notice" role="status"><RefreshCw size={14} /> Saved progress didn’t match this roadmap, so your task checklist was restarted.</p>}
         {error && <p className="roadmap-notice" role="alert">Progress could not be saved in this browser. Keep this page open to track your current session.</p>}
         <section className="weekly-targets" aria-labelledby="weekly-title"><div className="roadmap-section-heading"><div><p className="section-kicker">BUILT AROUND YOUR AVAILABILITY</p><h2 id="weekly-title">Your weekly learning targets</h2></div><span>{career.title}</span></div><div className="weekly-target-grid">{roadmap.phases.map((phase, index) => <article className="weekly-target" key={phase.id}><span className="weekly-index">0{index + 1}</span><div><strong>{phase.weekRange}</strong><p>{phase.weeklyTarget}</p></div></article>)}</div></section>
+        <section className="weekly-targets" aria-live="polite"><div className="roadmap-section-heading"><div><p className="section-kicker">PERSONALIZED GUIDANCE</p><h2>Advice for your roadmap</h2></div><span>{adviceStatus === 'loading' ? 'Loading…' : advice?.isDemo ? 'DEMO MODE' : ''}</span></div>{adviceStatus === 'loading' ? <p className="roadmap-notice">Getting guidance for your selected career and learning plan…</p> : advice ? <p className="roadmap-notice" role="status">{advice.message}</p> : <p className="roadmap-notice" role="alert">{adviceStatus}</p>}</section>
         <section className="roadmap-phases" aria-labelledby="phases-title"><div className="roadmap-section-heading"><div><p className="section-kicker">A STEADY PROGRESSION</p><h2 id="phases-title">Your learning phases</h2></div><span>Check off tasks as you go</span></div>
           {roadmap.phases.map((phase, index) => {
             const phaseDone = phase.tasks.filter((task) => completed.includes(task.id)).length

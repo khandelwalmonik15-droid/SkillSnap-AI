@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowRight, ArrowUpRight, BookOpenCheck, BriefcaseBusiness, Check, Clock3, Compass, GraduationCap, LayoutDashboard, RefreshCw, Sparkles, Target, UserRound, Wrench } from 'lucide-react'
 import { readDashboardData } from '../services/dashboardData.js'
+import { chatWithAI } from '../services/api.js'
 
 function NavigationItem({ icon: Icon, label, active = false, onClick }) {
   return <button type="button" className={`dashboard-nav-item${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined} onClick={onClick}><Icon size={16} strokeWidth={1.8} /><span>{label}</span>{active && <span className="nav-current-dot" />}</button>
@@ -19,6 +20,9 @@ function DashboardState({ status, message, onEdit, onRetry }) {
 export default function Dashboard({ onHome, onDiscover, onRoadmap, onProfile, onEdit }) {
   const reduceMotion = useReducedMotion()
   const [data, setData] = useState({ status: 'loading' })
+  const [chatMessage, setChatMessage] = useState('')
+  const [chatReply, setChatReply] = useState(null)
+  const [chatStatus, setChatStatus] = useState('idle')
   const redirecting = useRef(false)
   const refresh = useCallback(() => setData(readDashboardData()), [])
 
@@ -45,6 +49,18 @@ export default function Dashboard({ onHome, onDiscover, onRoadmap, onProfile, on
   const completeIds = useMemo(() => new Set(data.completedTasks?.map((task) => task.id) || []), [data.completedTasks])
   const nextTask = data.roadmap?.tasks.find((task) => !completeIds.has(task.id))
   const completedPct = data.progressPercent || 0
+  const sendChat = async (event) => {
+    event.preventDefault()
+    if (!chatMessage.trim() || chatStatus === 'loading') return
+    setChatStatus('loading')
+    try {
+      const profile = JSON.parse(localStorage.getItem('skillsnap-student-profile') || '{}')
+      const result = await chatWithAI(chatMessage.trim(), { profile, selectedCareer: data.selectedCareer?.title || '' })
+      setChatReply(result)
+      setChatMessage('')
+      setChatStatus('ready')
+    } catch (error) { setChatStatus(error.message || 'Chat is temporarily unavailable.') }
+  }
 
   if (data.status === 'loading') return <main className="dashboard-state-shell" role="status"><div className="dashboard-state-card"><span className="dashboard-state-icon"><Sparkles size={22} /></span><p className="section-kicker">YOUR SPACE, TAKING SHAPE</p><h1>Loading your dashboard.</h1><p>Reading your saved profile and learning progress.</p></div></main>
   if (data.status === 'incomplete') return <DashboardState status="incomplete" message={data.message} onEdit={onEdit} />
@@ -64,6 +80,7 @@ export default function Dashboard({ onHome, onDiscover, onRoadmap, onProfile, on
           <SectionCard icon={RefreshCw} label="Recent activity" className="activity-overview-card" action={<span className="activity-count">{data.completedCount ? `${data.completedCount} done` : 'No activity yet'}</span>}>{data.recentActivity.length ? <ul className="dashboard-activity-list">{data.recentActivity.map((task) => <li key={task.id}><span className="activity-check"><Check size={12} /></span><span><strong>{task.title.replace(/^(Learn: |Project: )/, '')}</strong><small>{task.kind === 'project' ? 'Project completed' : 'Skill task completed'}</small></span></li>)}</ul> : <div className="dashboard-activity-empty"><p>Completed roadmap tasks will appear here.</p>{data.roadmap && <button className="dashboard-text-action" onClick={onRoadmap}>Start your first task <ArrowRight size={14} /></button>}</div>}</SectionCard>
           <SectionCard icon={Sparkles} label="Recommended next action" className="next-action-card"><div className="next-action-content"><span className="next-action-icon">{nextTask ? <BookOpenCheck size={18} /> : <Compass size={18} />}</span><div><strong>{nextTask ? nextTask.title : data.roadmap ? 'You completed this roadmap.' : 'Choose a career to get started.'}</strong><p>{nextTask ? `Continue your ${data.selectedCareer.title} learning plan.` : data.roadmap ? 'Explore another career path and start a new plan.' : 'Your recommendations can help you choose a direction.'}</p></div></div><button className="dashboard-primary-button" onClick={data.roadmap ? onRoadmap : onDiscover}>{data.roadmap ? 'Continue roadmap' : 'Explore careers'} <ArrowRight size={15} /></button></SectionCard>
         </section>
+        <SectionCard icon={Sparkles} label="Ask SkillSnap AI" className="next-action-card"><p className="dashboard-muted">Ask about your career direction or a next learning step.</p><form onSubmit={sendChat} className="dashboard-chat-form"><label className="visually-hidden" htmlFor="skillsnap-chat-message">Your question</label><input id="skillsnap-chat-message" value={chatMessage} onChange={(event) => setChatMessage(event.target.value)} maxLength={1000} placeholder="What should I explore next?" /><button className="dashboard-primary-button" disabled={chatStatus === 'loading' || !chatMessage.trim()}>{chatStatus === 'loading' ? 'Thinking…' : 'Send'} <ArrowRight size={15} /></button></form>{chatStatus !== 'idle' && chatStatus !== 'ready' && chatStatus !== 'loading' && <p role="alert">{chatStatus}</p>}{chatReply && <div className="dashboard-activity-empty" role="status"><strong>{chatReply.isDemo ? 'Demo response' : 'AI response'}</strong><p>{chatReply.message}</p></div>}</SectionCard>
         {data.progressRecovered && <p className="dashboard-data-note" role="status">Saved roadmap progress didn’t match your current profile, so the dashboard is showing progress for your current plan only.</p>}
         <section className="dashboard-quick-nav" aria-label="Quick navigation"><div><p className="section-kicker">YOUR WORKSPACE</p><h2>Keep your next steps close.</h2></div><div className="dashboard-quick-links"><button onClick={onDiscover}><Compass size={16} /> Career Discovery <ArrowUpRight size={13} /></button><button onClick={onRoadmap}><BookOpenCheck size={16} /> Learning Roadmap <ArrowUpRight size={13} /></button><button onClick={onProfile}><UserRound size={16} /> Profile <ArrowUpRight size={13} /></button></div></section>
         <footer className="dashboard-footer"><span>SkillSnap AI · Your potential. Unfiltered.</span><span>Recommendations and roadmap progress are saved on this device.</span></footer>
