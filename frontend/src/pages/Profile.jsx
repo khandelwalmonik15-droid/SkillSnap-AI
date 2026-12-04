@@ -1,0 +1,19 @@
+import { ArrowLeft, ArrowUpRight, Compass, Sparkles } from 'lucide-react'
+
+export default function Profile({ onHome, onEdit, onRoadmap, onDashboard }) {
+  let profile = {}
+  try { profile = JSON.parse(localStorage.getItem('skillsnap-student-profile')) || {} } catch { /* Show the empty profile state. */ }
+  return <main className="profile-shell">
+    <header className="onboarding-header"><a className="brand-mark" href="/" onClick={(event) => { event.preventDefault(); onHome() }}><span className="brand-icon"><Sparkles size={18} /></span><span className="brand-name">SkillSnap <span>AI</span></span></a><div className="profile-header-actions"><button type="button" className="profile-roadmap-link" onClick={onDashboard}>Dashboard <ArrowUpRight size={14} /></button><span className="profile-demo-label"><span className="live-dot" /> DEMO PROFILE</span></div></header>
+    <section className="profile-content">
+      <button className="back-button profile-back" onClick={onHome}><ArrowLeft size={16} /> Home</button>
+      {profile.name ? <><div className="profile-welcome"><span className="profile-avatar">{profile.name.slice(0, 1).toUpperCase()}</span><p className="section-kicker">YOUR PROFILE IS READY</p><h1>Hey, {profile.name}.</h1><p className="profile-intro">Here’s a first look at the directions your interests could take you.</p></div>
+        <article className="profile-feature"><div className="profile-feature-icon"><Compass size={21} /></div><div className="profile-feature-copy"><p className="section-kicker">A path to explore</p><h2>{profile.role || profile.headline}</h2><p>{profile.summary}</p><div className="profile-tags">{(profile.interests || []).slice(0, 3).map((tag) => <span key={tag}>{tag}</span>)}</div></div><span className="profile-fit">A POSSIBILITY</span></article>
+        <div className="profile-grid"><article className="profile-info-card profile-card-wide"><p className="section-kicker">CAREER AMBITIONS</p><h3>Paths you’re curious about</h3><div className="profile-tags">{(profile.careerPaths || []).map((tag) => <span key={tag}>{tag}</span>)}</div></article><article className="profile-info-card"><p className="section-kicker">YOUR EDUCATION</p><h3>{profile.degree}</h3><p>{profile.institutionType} · {profile.semester} semester</p></article><article className="profile-info-card"><p className="section-kicker">SKILLS YOU BRING</p><h3>What you’ve practiced</h3><div className="profile-tags">{[...(profile.skills || []), ...(profile.customSkills || [])].map((tag) => <span key={tag}>{tag}</span>)}</div></article><article className="profile-info-card"><p className="section-kicker">YOUR STRENGTHS</p><h3>How you contribute</h3><div className="profile-tags">{(profile.strengths || []).map((tag) => <span key={tag}>{tag}</span>)}</div></article><article className="profile-info-card"><p className="section-kicker">WEEKLY AVAILABILITY</p><h3>{profile.hours} per week</h3><p>Learning preference: {profile.learningStyle}</p></article></div>
+        <div className="profile-next"><Sparkles size={18} /><div><strong>Your learning roadmap</strong><p>Continue building skills for a career path you want to explore.</p></div><button type="button" className="profile-roadmap-link" onClick={onRoadmap}>Open roadmap <ArrowUpRight size={14} /></button></div>
+        <button className="profile-edit" onClick={onEdit}>Update my answers <ArrowUpRight size={15} /></button>
+      </> : <div className="profile-empty"><span className="aside-mark"><Compass size={22} /></span><p className="section-kicker">A FRESH START</p><h1>Your profile is waiting.</h1><p>Start with a few quick questions and see what directions take shape.</p><button className="primary-link" onClick={onEdit}>Create your profile <ArrowUpRight size={16} /></button></div>}
+    </section>
+    <footer className="onboarding-footer"><span>Your potential. Unfiltered.</span><span>Profile saved on this device.</span></footer>
+  </main>
+}

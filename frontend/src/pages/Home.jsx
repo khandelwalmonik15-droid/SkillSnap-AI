@@ -41,7 +41,7 @@ function Reveal({ children, className = '', reduceMotion, delay = 0 }) {
   return <motion.div className={className} initial={reduceMotion ? false : { opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: reduceMotion ? 0 : 0.6, delay, ease: [0.22, 1, 0.36, 1] }}>{children}</motion.div>
 }
 
-export default function Home() {
+export default function Home({ onStart }) {
   const reduceMotion = useReducedMotion()
 
   return (
@@ -50,7 +50,7 @@ export default function Home() {
       <header className="site-header">
         <a href="#top" aria-label="SkillSnap AI home" className="brand-mark"><span className="brand-icon"><Sparkles size={18} strokeWidth={2.2} /></span><span className="brand-name">SkillSnap <span>AI</span></span></a>
         <nav className="main-nav" aria-label="Main navigation"><a href="#how-it-works">How it works</a><a href="#possibilities">Possibilities</a></nav>
-        <a className="header-cta" href="#get-started">Find your direction <ArrowUpRight size={15} /></a>
+        <a className="header-cta" href="/onboarding" onClick={(event) => { event.preventDefault(); onStart() }}>Find your direction <ArrowUpRight size={15} /></a>
       </header>
 
       <section id="top" className="hero-section">
@@ -59,7 +59,7 @@ export default function Home() {
           <p className="brand-tagline">Your potential. <span>Unfiltered.</span></p>
           <h1>Your future,<br /><span className="headline-gradient">in focus.</span></h1>
           <p className="hero-description">A little more clarity can change everything. Discover careers that fit who you are, and the skills that can take you there.</p>
-          <div className="hero-actions"><a className="primary-link" href="#get-started">Discover what’s possible <ArrowUpRight size={16} /></a><a className="text-link" href="#how-it-works">Get to know us <ArrowDown size={15} /></a></div>
+          <div className="hero-actions"><a className="primary-link" href="/onboarding" onClick={(event) => { event.preventDefault(); onStart() }}>Discover what’s possible <ArrowUpRight size={16} /></a><a className="text-link" href="#how-it-works">Get to know us <ArrowDown size={15} /></a></div>
           <div className="hero-note"><span className="note-rule" />Made for your next chapter.</div>
         </motion.div>
         <CareerMap reduceMotion={reduceMotion} />
@@ -72,10 +72,10 @@ export default function Home() {
       </section>
 
       <section id="possibilities" className="possibilities-section section-wrap">
-        <Reveal reduceMotion={reduceMotion} className="possibilities-panel"><div className="possibilities-copy"><p className="section-kicker">A starting point, not a box</p><h2>More than one way<br />to be <span>good at something.</span></h2><p>Bring your whole self. Your curiosity, your way of thinking, the things you care about. They can lead somewhere unexpected.</p><a className="inline-link" href="#get-started">Explore your possibilities <ArrowRight size={16} /></a></div><div className="possibility-orb" aria-hidden="true"><div className="orb-ring ring-a" /><div className="orb-ring ring-b" /><div className="orb-center"><Sparkles size={23} /></div><span className="orb-label label-a">YOUR STRENGTHS</span><span className="orb-label label-b">NEW DIRECTIONS</span><span className="orb-label label-c">WHAT YOU LOVE</span></div></Reveal>
+        <Reveal reduceMotion={reduceMotion} className="possibilities-panel"><div className="possibilities-copy"><p className="section-kicker">A starting point, not a box</p><h2>More than one way<br />to be <span>good at something.</span></h2><p>Bring your whole self. Your curiosity, your way of thinking, the things you care about. They can lead somewhere unexpected.</p><a className="inline-link" href="/onboarding" onClick={(event) => { event.preventDefault(); onStart() }}>Explore your possibilities <ArrowRight size={16} /></a></div><div className="possibility-orb" aria-hidden="true"><div className="orb-ring ring-a" /><div className="orb-ring ring-b" /><div className="orb-center"><Sparkles size={23} /></div><span className="orb-label label-a">YOUR STRENGTHS</span><span className="orb-label label-b">NEW DIRECTIONS</span><span className="orb-label label-c">WHAT YOU LOVE</span></div></Reveal>
       </section>
 
-      <section id="get-started" className="closing-section"><Reveal reduceMotion={reduceMotion}><div className="closing-spark"><Sparkles size={17} /></div><p className="section-kicker">The next step is yours</p><h2>Ready to see what<br /><span>you could become?</span></h2><p>Start with a question. Leave with a few new possibilities to explore.</p><a className="primary-link" href="mailto:hello@skillsnap.ai?subject=Career%20discovery">Start a conversation <ArrowUpRight size={16} /></a></Reveal></section>
+      <section id="get-started" className="closing-section"><Reveal reduceMotion={reduceMotion}><div className="closing-spark"><Sparkles size={17} /></div><p className="section-kicker">The next step is yours</p><h2>Ready to see what<br /><span>you could become?</span></h2><p>Start with a question. Leave with a few new possibilities to explore.</p><a className="primary-link" href="/onboarding" onClick={(event) => { event.preventDefault(); onStart() }}>Build your student profile <ArrowUpRight size={16} /></a></Reveal></section>
 
       <footer className="site-footer"><a href="#top" className="footer-brand">SkillSnap <span>AI</span></a><span>Your potential. Unfiltered.</span><a href="mailto:hello@skillsnap.ai">Say hello <ArrowUpRight size={13} /></a></footer>
     </main>
