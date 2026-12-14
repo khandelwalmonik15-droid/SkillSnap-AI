@@ -1,11 +1,18 @@
-"""Flask API for SkillSnap AI's local demo and future AI providers."""
+"""Flask API for SkillSnap AI's Groq-backed advice and demo mode."""
 
 import os
+from pathlib import Path
 
+from dotenv import load_dotenv
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 
+from services import groq_service
 from services.ai_service import AIServiceError, generate_career_advice, generate_chat_reply, generate_roadmap_advice
+
+
+# Load backend/.env explicitly, without printing or modifying it.
+load_dotenv(Path(__file__).resolve().parent / ".env")
 
 
 def create_app():
@@ -16,7 +23,8 @@ def create_app():
 
     @app.get("/api/health")
     def health():
-        return jsonify({"status": "ok", "mode": "demo", "provider": "none"})
+        mode = "groq" if groq_service.is_configured() else "demo"
+        return jsonify({"status": "ok", "mode": mode, "provider": mode})
 
     @app.errorhandler(413)
     def request_too_large(_error):
@@ -37,7 +45,7 @@ def create_app():
         except ValueError as error:
             return jsonify({"error": str(error)}), 400
         except AIServiceError:
-            app.logger.exception("AI service failed")
+            app.logger.warning("AI advice provider request failed")
             return jsonify({"error": "The advice service is temporarily unavailable."}), 503
 
     @app.post("/api/ai/chat")

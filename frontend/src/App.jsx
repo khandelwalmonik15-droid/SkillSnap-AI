@@ -9,6 +9,8 @@ import './styles/onboarding.css'
 import './styles/discovery.css'
 import './styles/roadmap.css'
 import './styles/dashboard.css'
+import './styles/premium.css'
+import './styles/home.css'
 
 export default function App() {
   const [path, setPath] = useState(window.location.pathname)

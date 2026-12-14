@@ -61,10 +61,46 @@ def _response(message, **data):
     return {"mode": "demo", "provider": "demo", "isDemo": True, "message": message, **data}
 
 
+def _provider_response(message, **data):
+    return {"mode": "groq", "provider": "groq", "isDemo": False, "message": message, **data}
+
+
+def _generate(system_prompt, user_prompt):
+    if not groq_service.is_configured():
+        return None
+    try:
+        return groq_service.generate_response([
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ])
+    except groq_service.GroqServiceError as error:
+        raise AIServiceError("The advice provider is temporarily unavailable.") from error
+
+
+def _profile_context(profile):
+    return {
+        "name": _text(profile.get("name"), "profile.name"),
+        "interests": _list(profile, "interests"),
+        "strengths": _list(profile, "strengths"),
+        "skills": _list(profile, "skills") + _list(profile, "customSkills"),
+        "hours": _text(profile.get("hours"), "profile.hours"),
+        "learningPreferences": _text(profile.get("learningStyle"), "profile.learningStyle"),
+    }
+
+
 def generate_chat_reply(payload):
     prompt = _text(payload.get("message"), "message", required=True)
     profile = _profile(payload)
     career = _text(payload.get("selectedCareer"), "selectedCareer")
+    context = _profile_context(profile)
+    answer = _generate(
+        "You are SkillSnap AI, a practical, supportive career and learning guide for college students. "
+        "Give beginner-friendly, actionable guidance. Use only the student's shared context, avoid guarantees, "
+        "and keep advice concise.",
+        f"Student profile: {context}\nSelected career: {career or 'not selected'}\nStudent message: {prompt}",
+    )
+    if answer is not None:
+        return _provider_response(answer, selectedCareer=career or None)
     prompt_lower = prompt.lower()
     if career:
         answer = f"For {career}, start with one small project that connects to { _context(profile) }. Break it into a skill to practice, a simple result to show, and one question to learn from."
@@ -85,6 +121,14 @@ def generate_career_advice(payload):
     interests = _list(profile, "interests")
     strengths = _list(profile, "strengths")
     skills = _list(profile, "skills") + _list(profile, "customSkills")
+    groq_answer = _generate(
+        "You are SkillSnap AI, a thoughtful career exploration guide for college students. Explain how a role "
+        "may connect to their interests, strengths, existing skills, and learning preferences. Suggest skills to "
+        "develop, realistic next steps, and beginner-friendly project ideas. Do not promise jobs, salaries, or outcomes.",
+        f"Student profile: {_profile_context(profile)}\nCareer to explore: {career}",
+    )
+    if groq_answer is not None:
+        return _provider_response(groq_answer, selectedCareer=career, suggestedNextStep=groq_answer, context=_context(profile))
     focus = strengths[:2] or interests[:2] or skills[:2]
     focus_text = ", ".join(focus) if focus else "your curiosity and experiences so far"
     next_step = f"Try a small {career} project that uses {focus_text}; note which part you enjoyed and which skill you want to practice next."
@@ -109,6 +153,32 @@ def generate_roadmap_advice(payload):
             raise ValueError("Roadmap phase names must be text.")
         if name.strip():
             phase_names.append(name.strip()[:100])
+    tasks = roadmap.get("tasks", [])
+    if not isinstance(tasks, list) or any(not isinstance(task, (str, dict)) for task in tasks):
+        raise ValueError("roadmap.tasks must be a list of task names or objects.")
+    if any(isinstance(task, dict) and not isinstance(task.get("title", ""), str) for task in tasks):
+        raise ValueError("Roadmap task titles must be text.")
+    completed = roadmap.get("completed", [])
+    if not isinstance(completed, list) or any(not isinstance(item, str) for item in completed):
+        raise ValueError("roadmap.completed must be a list of text values.")
+    task_names = [task if isinstance(task, str) else task.get("title", "") for task in tasks[:60]]
+    completed_names = [
+        (task if isinstance(task, str) else task.get("title", ""))
+        for task in tasks[:60]
+        if (isinstance(task, dict) and (task.get("completed") is True or task.get("id") in completed))
+        or (isinstance(task, str) and task in completed)
+    ]
+    completed_names.extend(item for item in completed if item not in completed_names)
+    pending = [task for task in task_names if task and task not in completed_names]
+    groq_answer = _generate(
+        "You are SkillSnap AI, a practical learning coach for college students. Give actionable guidance on the "
+        "next step for the selected career. Use the provided roadmap, completion state, current skills, and available "
+        "learning time. Avoid repeating mastered skills unless needed for a clear reason; keep suggestions realistic.",
+        f"Student profile: {_profile_context(profile)}\nCareer: {career}\nRoadmap phases: {phase_names}\n"
+        f"Tasks: {task_names}\nCompleted task identifiers or names: {completed_names}\nPending tasks: {pending}",
+    )
+    if groq_answer is not None:
+        return _provider_response(groq_answer, selectedCareer=career, phases=phase_names, context=_context(profile))
     hours = _text(profile.get("hours"), "profile.hours")
     phase_context = f" Your roadmap phases are {', '.join(phase_names)}." if phase_names else " Start with the foundation phase and add steps as you learn more."
     schedule = f"Plan around your {hours} weekly learning window" if hours else "Choose a weekly learning window that feels manageable"

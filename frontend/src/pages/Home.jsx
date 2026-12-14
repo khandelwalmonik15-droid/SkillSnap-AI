@@ -1,97 +1,78 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import {
-  ArrowDown, ArrowRight, ArrowUpRight, AudioLines, BrainCircuit, Compass,
-  Fingerprint, Sparkles, Target, WandSparkles, Code2, Palette, Leaf, BarChart3, Check,
-} from 'lucide-react'
+import { ArrowDownRight, ArrowRight, ArrowUpRight, AudioLines, BookOpen, Check, Compass, GraduationCap, MessageCircle, Sparkles, Target, Timer } from 'lucide-react'
+import { generateCareerRecommendations } from '../services/careerRecommendations.js'
+import { generateLearningRoadmap } from '../services/learningRoadmap.js'
 
-const steps = [
-  { number: '01', icon: Fingerprint, title: 'Start with you', text: 'Your interests, strengths, and the things you want from work.' },
-  { number: '02', icon: BrainCircuit, title: 'See the connections', text: 'AI connects your profile to roles and skills you may not have considered.' },
-  { number: '03', icon: Compass, title: 'Choose your next step', text: 'Explore practical paths forward, at a pace that feels right for you.' },
-]
-const paths = [
-  { title: 'Product designer', field: 'DESIGN + TECHNOLOGY', icon: Palette, color: 'violet', skills: 'Empathy · Prototyping · Visual thinking' },
-  { title: 'Data analyst', field: 'DATA + DISCOVERY', icon: BarChart3, color: 'blue', skills: 'Patterns · Research · Clear storytelling' },
-  { title: 'Software developer', field: 'ENGINEERING + BUILDING', icon: Code2, color: 'pink', skills: 'Logic · Curiosity · Creative problem solving' },
-  { title: 'Environmental scientist', field: 'SCIENCE + IMPACT', icon: Leaf, color: 'green', skills: 'Observation · Systems thinking · Research' },
-]
-const skillSignals = ['Creative thinking', 'Problem solving', 'People skills', 'Pattern spotting', 'Curiosity', 'Communication']
+const sampleProfile = {
+  name: 'Alex', degree: 'Computer science', institutionType: 'College', semester: '2nd',
+  interests: ['Technology', 'Design & creativity'], skills: ['Python', 'Research'], customSkills: [],
+  careerPaths: ['Product designer'], strengths: ['Making things', 'Noticing patterns', 'Helping people'],
+  hours: '4–6 hours', learningStyle: 'Hands-on projects',
+}
+const sampleCareers = generateCareerRecommendations(sampleProfile)
 
-function CareerMap({ reduceMotion }) {
-  return (
-    <motion.div
-      className="career-map"
-      initial={reduceMotion ? false : { opacity: 0, y: 20, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: reduceMotion ? 0 : 0.8, delay: reduceMotion ? 0 : 0.15, ease: [0.22, 1, 0.36, 1] }}
-      aria-label="Illustration of an AI matching personal strengths to a career in product design"
-      role="img"
-    >
-      <div className="map-orbit orbit-one" />
-      <div className="map-orbit orbit-two" />
-      <div className="map-topline"><span><span className="live-dot" /> YOUR CAREER SIGNAL</span><span className="map-index">01 / 03</span></div>
-      <div className="map-core"><div className="core-halo" /><div className="core-icon"><WandSparkles size={25} strokeWidth={1.5} /></div><span className="core-caption">YOU</span></div>
-      <div className="signal signal-left"><span className="signal-icon"><AudioLines size={15} /></span><span>Creative thinking</span><i /></div>
-      <div className="signal signal-right"><span className="signal-icon"><Target size={15} /></span><span>Pattern spotting</span><i /></div>
-      <div className="signal signal-bottom"><span className="signal-icon"><Sparkles size={15} /></span><span>People first</span><i /></div>
-      <svg className="map-lines" viewBox="0 0 520 390" fill="none" aria-hidden="true">
-        <path d="M260 190 109 117M260 190 413 113M260 190 260 326" />
-        <circle cx="109" cy="117" r="3" /><circle cx="413" cy="113" r="3" /><circle cx="260" cy="326" r="3" />
-      </svg>
-      <div className="match-card"><div className="match-card-head"><span className="match-kicker">A path taking shape</span><span className="match-badge">GOOD FIT</span></div><div className="match-role">Product designer <ArrowUpRight size={16} /></div><div className="match-meta">Design · Technology · People</div><div className="match-meter"><span /></div><div className="match-foot"><span>Strengths that connect</span><strong>84%</strong></div></div>
-      <div className="map-caption"><span className="caption-star">✳</span> A possibility, not a prescription.</div>
-    </motion.div>
-  )
+function Reveal({ children, className = '', delay = 0 }) {
+  const reduceMotion = useReducedMotion()
+  return <motion.div className={className} initial={reduceMotion ? false : { opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: reduceMotion ? 0 : .55, delay, ease: [.22, 1, .36, 1] }}>{children}</motion.div>
 }
 
-function Reveal({ children, className = '', reduceMotion, delay = 0 }) {
-  return <motion.div className={className} initial={reduceMotion ? false : { opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ duration: reduceMotion ? 0 : 0.6, delay, ease: [0.22, 1, 0.36, 1] }}>{children}</motion.div>
-}
+function SampleLabel() { return <span className="signature-sample"><i /> SAMPLE PREVIEW</span> }
 
 export default function Home({ onStart, onExplore }) {
   const reduceMotion = useReducedMotion()
-  const [selectedSkills, setSelectedSkills] = useState(['Creative thinking', 'Curiosity'])
+  const [selectedTitle, setSelectedTitle] = useState(sampleCareers.find((career) => career.title === 'Product designer')?.title || sampleCareers[0]?.title)
+  const selectedCareer = useMemo(() => sampleCareers.find((career) => career.title === selectedTitle) || sampleCareers[0], [selectedTitle])
+  const roadmap = useMemo(() => generateLearningRoadmap(sampleProfile, selectedCareer), [selectedCareer])
 
-  return (
-    <main className="site-shell">
-      <div aria-hidden="true" className="ambient-glow" />
-      <header className="site-header">
-        <a href="#top" aria-label="SkillSnap AI home" className="brand-mark"><span className="brand-icon"><Sparkles size={18} strokeWidth={2.2} /></span><span className="brand-name">SkillSnap <span>AI</span></span></a>
-        <nav className="main-nav" aria-label="Main navigation"><a href="#how-it-works">How it works</a><a href="#career-paths">Career paths</a><a href="#skill-signals">Your skills</a></nav>
-        <a className="header-cta" href="/onboarding" onClick={(event) => { event.preventDefault(); onStart() }}>Find your direction <ArrowUpRight size={15} /></a>
-      </header>
+  return <main className="site-shell signature-home">
+    <div className="signature-atmosphere" aria-hidden="true" />
+    <header className="signature-header"><a href="#top" className="signature-brand" aria-label="SkillSnap AI home"><span><Sparkles size={16} /></span>SkillSnap <b>AI</b></a><nav aria-label="Main navigation"><a href="#possibilities">Possibilities</a><a href="#roadmap">Roadmap</a><a href="#mentor">AI mentor</a></nav><button className="signature-header-cta" onClick={onStart}>Get started <ArrowUpRight size={14} /></button></header>
 
-      <section id="top" className="hero-section">
-        <motion.div className="hero-copy" initial={reduceMotion ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.65, ease: [0.22, 1, 0.36, 1] }}>
-          <div className="eyebrow"><span className="eyebrow-dot" /> CAREER DISCOVERY, REIMAGINED</div>
-          <p className="brand-tagline">CAREER DISCOVERY, BUILT AROUND YOU</p>
-          <h1>Your potential.<br /><span className="headline-gradient">Unfiltered.</span></h1>
-          <p className="hero-description">Your interests have somewhere to go. Find career directions that connect with who you are, then turn curiosity into a practical next step.</p>
-          <div className="hero-actions"><a className="primary-link" href="/onboarding" onClick={(event) => { event.preventDefault(); onStart() }}>Get started <ArrowUpRight size={16} /></a><a className="text-link" href="/discover" onClick={(event) => { event.preventDefault(); onExplore() }}>Explore careers <ArrowRight size={15} /></a></div>
-          <div className="hero-note"><span className="note-rule" />Made for your next chapter.</div>
-        </motion.div>
-        <CareerMap reduceMotion={reduceMotion} />
-        <a className="scroll-cue" href="#how-it-works" aria-label="Scroll to how it works"><span>SCROLL TO EXPLORE</span><ArrowDown size={13} /></a>
-      </section>
+    <section id="top" className="signature-hero">
+      <div className="signature-hero-copy"><motion.div initial={reduceMotion ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : .55 }}>
+        <p className="signature-kicker"><span /> CAREER EXPLORATION FOR STUDENTS</p><h1>Your potential.<br /><em>Unfiltered.</em></h1>
+        <p className="signature-intro">Follow what interests you toward a career direction, a learning plan, and a first project to try.</p>
+        <div className="signature-actions"><button className="signature-primary" onClick={onStart}>Build your student profile <ArrowUpRight size={15} /></button><a href="#possibilities">Explore the idea <ArrowDownRight size={15} /></a></div>
+        <div className="signature-footnote"><span>01</span> Start with what feels like you.</div>
+      </motion.div></div>
+      <motion.div className="signature-canvas-wrap" initial={reduceMotion ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : .7, delay: reduceMotion ? 0 : .12 }}>
+        <div className="discovery-map" aria-label={`Sample preview: Alex's interests and skills connect to ${selectedCareer?.title || 'a career direction'}, then to a learning roadmap`}>
+          <div className="map-heading"><div><span className="map-eyebrow">A PROFILE BECOMES A PATH</span><strong>One possible thread</strong></div><SampleLabel /></div>
+          <div className="map-flow" aria-hidden="true"><span>INTERESTS + SKILLS</span><i /><span>CAREER DIRECTIONS</span><i /><span>LEARNING</span></div>
+          <div className="map-graph">
+            <svg className="map-wires" viewBox="0 0 680 330" preserveAspectRatio="none" aria-hidden="true"><path d="M115 165 C190 165 185 65 270 65 S360 130 430 130 S510 165 570 165"/><path d="M115 165 C190 165 185 165 270 165 S360 165 430 165 S510 165 570 165"/><path d="M115 165 C190 165 185 265 270 265 S360 200 430 200 S510 165 570 165"/></svg>
+            <div className="map-node map-student"><span className="map-avatar">A</span><small>SAMPLE STUDENT</small><strong>Alex</strong><em>Starting points</em></div>
+            <div className="map-node map-signal signal-one"><i>01</i><strong>Technology</strong><small>Interest</small></div><div className="map-node map-signal signal-two"><i>02</i><strong>Design</strong><small>Interest</small></div><div className="map-node map-signal signal-three"><i>03</i><strong>Python</strong><small>Skill</small></div>
+            <div className="map-node map-career"><span className="map-career-mark"><Compass size={16}/></span><small>DIRECTION TO EXPLORE</small><strong>{selectedCareer?.title || 'Product designer'}</strong><em>Possible path</em></div>
+            <div className="map-node map-learning"><BookOpen size={15}/><small>ROADMAP</small><strong>{roadmap?.phases[0]?.name || 'First steps'}</strong><em>{roadmap?.phases[0]?.skills[0] || 'Build a foundation'}</em></div>
+          </div>
+          <div className="map-footer"><span><i/> SAMPLE PREVIEW · BUILT FROM SAMPLE ANSWERS</span><button onClick={onExplore}>Explore paths <ArrowRight size={13}/></button></div>
+        </div>
+      </motion.div>
+      <a className="signature-scroll" href="#confusion"><span>KEEP EXPLORING</span><ArrowDownRight size={14} /></a>
+    </section>
 
-      <section id="how-it-works" className="how-section section-wrap">
-        <Reveal reduceMotion={reduceMotion} className="section-intro"><p className="section-kicker">A clearer way forward</p><h2>Find your direction.<br /><span>Keep your options open.</span></h2><p>There isn’t one right path. SkillSnap helps you see more of them, starting with what makes you, you.</p></Reveal>
-        <div className="steps-grid">{steps.map(({ number, icon: Icon, title, text }, index) => <Reveal key={number} reduceMotion={reduceMotion} delay={index * 0.08} className="step-card"><div className="step-top"><span className="step-icon"><Icon size={18} strokeWidth={1.7} /></span><span className="step-number">{number}</span></div><h3>{title}</h3><p>{text}</p></Reveal>)}</div>
-      </section>
+    <section id="confusion" className="confusion-section">
+      <div className="confusion-index">01 <span>/ THE STARTING POINT</span></div><Reveal className="confusion-layout"><h2>Too many tabs.<br />Too many opinions.<br /><em>Where do you begin?</em></h2><div className="confusion-aside"><div className="noise-field" aria-label="A visual representation of the many possible directions students may consider"><span>WHAT AM I GOOD AT?</span><i>DESIGN?</i><b>TECH</b><span>WHAT’S NEXT</span><i>SCIENCE</i><b>PEOPLE</b><span>MY INTERESTS</span><i>BUSINESS</i><span>DO I HAVE TO KNOW?</span><b>IMPACT</b></div><p>You don’t need a perfect plan. You need a useful place to start—and room to change your mind.</p></div></Reveal>
+      <div className="confusion-rule"><span>START WITH WHAT YOU KNOW</span><i /><span>LEAVE ROOM FOR WHAT YOU DON’T</span></div>
+    </section>
 
-      <section id="career-paths" className="paths-section section-wrap">
-        <Reveal reduceMotion={reduceMotion} className="paths-heading"><div><p className="section-kicker">A universe of directions</p><h2>There’s more than one<br /><span>way to make an impact.</span></h2></div><p>Explore a few paths. Your own mix of interests may point somewhere unexpected.</p></Reveal>
-        <div className="path-grid">{paths.map(({ title, field, icon: Icon, color, skills }, index) => <Reveal key={title} reduceMotion={reduceMotion} delay={index * .06}><a className={`path-card path-${color}`} href="/discover" onClick={(event) => { event.preventDefault(); onExplore() }}><div className="path-card-top"><span className="path-icon"><Icon size={18} /></span><ArrowUpRight size={16} className="path-arrow" /></div><span className="path-field">{field}</span><h3>{title}</h3><p>{skills}</p></a></Reveal>)}</div>
-      </section>
+    <section id="possibilities" className="possibilities-section">
+      <Reveal className="possibilities-heading"><div><span className="section-number">02 — YOUR SIGNALS</span><h2>Small details.<br /><em>New directions.</em></h2></div><p>Interests, skills, strengths, and study time can all help shape career suggestions worth exploring.</p></Reveal>
+      <div className="exploration-layout"><Reveal className="signal-portrait"><div className="portrait-label"><span>PROFILE / SAMPLE</span><span>01</span></div><div className="portrait-initial">A<span>LEX</span></div><div className="portrait-caption"><strong>Design curious.<br />Tech minded.</strong><p>A sample profile made from interests, skills, and strengths.</p></div><div className="portrait-tags"><span>Making things</span><span>Pattern spotting</span><span>Python</span><span>Research</span></div></Reveal>
+        <Reveal className="career-explorer" delay={.08}><div className="career-explorer-head"><div><span className="section-number">POSSIBLE DIRECTIONS</span><h3>Follow a thread.</h3></div><SampleLabel /></div><div className="career-list" role="group" aria-label="Explore sample career directions">{sampleCareers.map((career, index) => <button type="button" key={career.title} onClick={() => setSelectedTitle(career.title)} className={`career-choice${selectedTitle === career.title ? ' is-selected' : ''}`} aria-pressed={selectedTitle === career.title}><span className="career-choice-number">0{index + 1}</span><span className="career-choice-copy"><strong>{career.title}</strong><small>{career.description}</small></span><span className="career-choice-arrow"><ArrowUpRight size={16} /></span></button>)}</div><div className="explorer-note"><Compass size={14} /><span>Suggestions are possibilities to investigate, not predictions or a test of fit.</span><button onClick={onExplore}>Open discovery <ArrowRight size={14} /></button></div></Reveal></div>
+    </section>
 
-      <section id="skill-signals" className="signals-section section-wrap">
-        <Reveal reduceMotion={reduceMotion} className="signals-panel"><div className="signals-copy"><p className="section-kicker">Your skills, seen differently</p><h2>Small signals.<br /><span>Surprising directions.</span></h2><p>Skills don’t have to come from a job title. The way you think, learn, and show up can open doors, too.</p><a className="inline-link" href="/onboarding" onClick={(event) => { event.preventDefault(); onStart() }}>Map your strengths <ArrowRight size={16} /></a></div><div className="skill-discovery" aria-label="Interactive skill signal selector"><div className="skill-discovery-head"><span><span className="live-dot" /> YOUR SIGNALS</span><span>{String(selectedSkills.length).padStart(2, '0')} SELECTED</span></div><div className="skill-orbit" aria-hidden="true"><div className="skill-orbit-ring" /><div className="skill-orbit-core"><Sparkles size={20} /></div><span className="skill-link skill-link-a" /><span className="skill-link skill-link-b" /><span className="skill-link skill-link-c" /></div><p className="skill-prompt">What sounds like you?</p><div className="skill-chips">{skillSignals.map((skill) => { const selected = selectedSkills.includes(skill); return <button type="button" key={skill} aria-pressed={selected} className={`signal-chip${selected ? ' selected' : ''}`} onClick={() => setSelectedSkills((current) => selected ? current.filter((item) => item !== skill) : [...current, skill])}>{selected && <Check size={12} />}{skill}</button> })}</div></div></Reveal>
-      </section>
+    <section id="roadmap" className="roadmap-section">
+      <div className="roadmap-masthead"><Reveal><span className="section-number">03 — FROM IDEA TO ACTION</span><h2>A direction is<br />just the <em>beginning.</em></h2></Reveal><Reveal className="roadmap-intro" delay={.08}><SampleLabel /><p>Choose a career to explore, then get a sequence of skills and projects shaped around your available learning time.</p><div className="roadmap-context"><Timer size={15} /><span><strong>{roadmap?.availableHours} hours each week</strong><small>Based on Alex’s sample availability</small></span></div></Reveal></div>
+      <Reveal className="roadmap-track"><div className="roadmap-track-line" />{roadmap?.phases.map((phase, index) => <article className={`roadmap-chapter chapter-${index}`} key={phase.id}><span className="chapter-index">0{index + 1}</span><span className="chapter-node"><i /></span><div className="chapter-content"><div className="chapter-title"><h3>{phase.name}</h3><span>{phase.weekRange}</span></div><p>{phase.objective}</p><div className="chapter-skill"><span>BUILD TOWARD</span>{phase.skills.slice(0, 2).join(' · ') || 'Project practice'}</div><div className="chapter-project"><BookOpen size={14} /><span><small>TRY A PROJECT</small>{phase.projects[0]}</span></div></div></article>)}</Reveal>
+      <p className="roadmap-disclaimer">Illustrative sample roadmap · your actual plan is generated from your profile.</p>
+    </section>
 
-      <section id="get-started" className="closing-section"><Reveal reduceMotion={reduceMotion}><div className="closing-spark"><Sparkles size={17} /></div><p className="section-kicker">The next step is yours</p><h2>Ready to see what<br /><span>you could become?</span></h2><p>Start with a question. Leave with a few new possibilities to explore.</p><a className="primary-link" href="/onboarding" onClick={(event) => { event.preventDefault(); onStart() }}>Build your student profile <ArrowUpRight size={16} /></a></Reveal></section>
+    <section id="mentor" className="mentor-section"><div className="mentor-side-mark">A QUESTION CAN BE A GOOD NEXT STEP</div><Reveal className="mentor-copy"><span className="section-number">04 — GUIDANCE WHEN YOU NEED IT</span><h2>Curiosity deserves<br /><em>a conversation.</em></h2><p>Ask the AI mentor about a career direction or learning plan. It can offer another perspective as you explore.</p><button className="mentor-link" onClick={onExplore}>Explore the student experience <ArrowRight size={15} /></button></Reveal><Reveal className="mentor-chat" delay={.1}><div className="mentor-chat-head"><span className="mentor-glyph"><MessageCircle size={16} /></span><div><strong>AI mentor</strong><small>Illustrative conversation</small></div><SampleLabel /></div><div className="chat-message student-message"><span>STUDENT</span><p>What could I try first if product design sounds interesting?</p></div><div className="chat-message mentor-reply"><span><Sparkles size={12} /> SAMPLE RESPONSE</span><p>Choose an app you use often. Sketch one screen that could be clearer, then ask a classmate what they think. It’s a small way to practice noticing how design solves everyday problems.</p></div><div className="mentor-chat-foot"><span>Example only · not a live response</span><span>CAREER EXPLORATION</span></div></Reveal></section>
 
-      <footer className="site-footer"><a href="#top" className="footer-brand">SkillSnap <span>AI</span></a><span>Your potential. Unfiltered.</span><a href="mailto:hello@skillsnap.ai">Say hello <ArrowUpRight size={13} /></a></footer>
-    </main>
-  )
+    <section className="signature-closing"><div className="closing-grid" aria-hidden="true" /><Reveal><span className="closing-overline"><GraduationCap size={16} /> A FIRST STEP IS ENOUGH</span><h2>You don’t have to<br /><em>have it figured out.</em></h2><p>Start with what interests you. See where it could lead.</p><button className="signature-primary" onClick={onStart}>Find your direction <ArrowUpRight size={16} /></button><span className="closing-tagline">Your potential. Unfiltered.</span></Reveal></section>
+    <footer className="signature-footer"><a href="#top" className="signature-brand"><span><Sparkles size={15} /></span>SkillSnap <b>AI</b></a><span>Career exploration, at your pace.</span><a href="#top">Back to top <ArrowUpRight size={13} /></a></footer>
+  </main>
 }
